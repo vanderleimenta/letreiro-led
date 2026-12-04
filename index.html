@@ -14,7 +14,7 @@
   header { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 14px; position: relative; }
   .avatar { width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #5b3fd0, #1a1250); border: 3px solid #fff; box-shadow: 0 0 0 2px #1d6b45; object-fit: cover; display: block; }
   header h1 { font-size: 32px; font-weight: 900; letter-spacing: 0.5px; }
-  #engrenagem { position: absolute; right: 0; top: -2px; width: 52px; height: 52px; border-radius: 50%; border: none; background: #0a84ff; color: #fff; font-size: 26px; box-shadow: 0 0 0 6px rgba(10,132,255,0.3); cursor: pointer; }
+  #engrenagem { position: absolute; right: 0; top: 6px; width: 44px; height: 44px; border: none; background: none; color: #4f6b5b; font-size: 32px; line-height: 44px; cursor: pointer; }
 
   /* Prévia */
   #previa { height: 130px; background: #000; border-radius: 36px; position: relative; overflow: hidden; margin-bottom: 16px; }
@@ -24,8 +24,10 @@
   .cartao { background: #fff; border-radius: 26px; padding: 14px; margin-bottom: 16px; }
   .cartao input[type=text] { width: 100%; background: #eef5f0; border: none; border-radius: 16px; padding: 16px; font-size: 18px; color: #0f2418; outline: none; }
   .btn-salvar { margin-top: 12px; background: #d4eadb; color: #0f2418; border: none; border-radius: 20px; padding: 10px 16px; font-size: 15px; font-weight: 700; cursor: pointer; }
-  #salvas { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
-  #salvas button { background: #eef5f0; border: none; border-radius: 16px; padding: 8px 12px; font-size: 14px; cursor: pointer; }
+  #salvas, #prontas { display: flex; flex-wrap: wrap; gap: 8px; }
+  #salvas button, #prontas button { background: #eef5f0; border: none; border-radius: 16px; padding: 8px 12px; font-size: 14px; cursor: pointer; color: #0f2418; }
+  #prontas button:active, #salvas button:active { background: #34c759; color: #fff; }
+  .rotulo-frases { font-size: 13px; font-weight: 600; color: #6b8576; margin: 14px 2px 8px; }
 
   .titulo { font-size: 15px; font-weight: 600; color: #6b8576; margin: 0 6px 8px; }
 
@@ -79,7 +81,7 @@
 <header>
   <img class="avatar" src="3c4de8b252f80e2761255117420c1df205e4f0d21460761e62c2d1b18518fdd4.webp" alt="IVEO LED">
   <h1>IVEO LED</h1>
-  <button id="engrenagem">⚙</button>
+  <button id="engrenagem" title="Configurações">⚙</button>
 </header>
 
 <div id="previa"><div class="faixa"><div class="texto-led" id="txtPrevia"></div></div></div>
@@ -87,6 +89,9 @@
 <div class="cartao">
   <input type="text" id="mensagem" value="LETREIRO LED" maxlength="150">
   <button class="btn-salvar" id="salvarMsg">★ Salvar</button>
+  <div class="rotulo-frases">Frases rápidas prontas</div>
+  <div id="prontas"></div>
+  <div class="rotulo-frases">Minhas frases salvas</div>
   <div id="salvas"></div>
 </div>
 
@@ -148,8 +153,8 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
 
-  var CORES_TEXTO = ['#ffffff', '#ff3b30', '#ff9500', '#ffd60a', '#00ff85', '#00e5ff', '#0a84ff', '#ff2d55'];
-  var CORES_FUNDO = ['#000000', '#330000', '#002200', '#000033', '#1a0033', '#161628', '#3a3a3c', '#ffffff'];
+  var CORES_TEXTO = ['#ffffff', '#ff3b30', '#ff9500', '#ffd60a', '#00ff85', '#00e5ff', '#0a84ff', '#ff2d55', '#bf5af2', '#ffb6c1'];
+  var CORES_FUNDO = ['#000000', '#330000', '#002200', '#000033', '#1a0033', '#ffffff'];
   var FONTES = [
     ['Sistema', '-apple-system, \'Segoe UI\', Roboto, Arial, sans-serif', 400],
     ['Sistema Negrito', '-apple-system, \'Segoe UI\', Roboto, Arial, sans-serif', 700],
@@ -274,6 +279,14 @@
       box.appendChild(b);
     });
   }
+
+  // Frases rápidas prontas
+  var PRONTAS = ['SOS 🚨', 'TÁXI 🚕', 'CHEGUEI! 👋', 'UBER 🚗', 'PARABÉNS! 🎂', 'SILÊNCIO 🤫', 'PROMOÇÃO 🔥', 'BEM-VINDO! ✨', 'SHOW TIME 🎸', 'VOLTO JÁ ⏳'];
+  PRONTAS.forEach(function (m) {
+    var b = document.createElement('button'); b.textContent = m;
+    b.addEventListener('click', function () { estado.msg = m; aplicar(); reiniciarTodos(); });
+    $('prontas').appendChild(b);
+  });
 
   // Direção
   $('dEsq').addEventListener('click', function () { estado.dir = -1; estado.vaivem = false; aplicar(); reiniciarTodos(); });
