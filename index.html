@@ -3,149 +3,329 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>IVEO MSG - Letreiro LED</title>
+<meta name="theme-color" content="#e6f3e9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>IVEO LED</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; background: #000; color: #fff; font-family: Arial, sans-serif; overflow: hidden; }
-  #painel { position: absolute; inset: 0; display: flex; align-items: center; overflow: hidden; }
-  #letreiro { position: absolute; white-space: nowrap; font-weight: bold; font-size: 40vh; line-height: 1; will-change: transform; }
-  #espelho { width: 100%; height: 100%; display: flex; align-items: center; }
-  #controles { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(20,20,20,0.95); padding: 10px; display: none; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; z-index: 10; }
-  #controles label { font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-  #controles input[type=text] { width: 220px; padding: 8px; font-size: 16px; }
-  #controles button, #controles select { padding: 8px 12px; font-size: 15px; }
-  #dica { position: absolute; top: 8px; left: 0; right: 0; text-align: center; font-size: 12px; color: #888; z-index: 5; pointer-events: none; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { min-height: 100%; background: #e6f3e9; color: #0f2418; font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
+  body { max-width: 560px; margin: 0 auto; padding: 16px 18px 120px; }
+
+  header { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 14px; position: relative; }
+  .avatar { width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #5b3fd0, #1a1250); border: 3px solid #fff; box-shadow: 0 0 0 2px #1d6b45; display: flex; align-items: center; justify-content: center; font-size: 26px; }
+  header h1 { font-size: 32px; font-weight: 900; letter-spacing: 0.5px; }
+  #engrenagem { position: absolute; right: 0; top: -2px; width: 52px; height: 52px; border-radius: 50%; border: none; background: #0a84ff; color: #fff; font-size: 26px; box-shadow: 0 0 0 6px rgba(10,132,255,0.3); cursor: pointer; }
+
+  /* Prévia */
+  #previa { height: 130px; background: #000; border-radius: 36px; position: relative; overflow: hidden; margin-bottom: 16px; }
+  .faixa { position: absolute; inset: 0; overflow: hidden; display: flex; align-items: center; }
+  .texto-led { position: absolute; white-space: nowrap; font-weight: 900; line-height: 1; will-change: transform; }
+
+  .cartao { background: #fff; border-radius: 26px; padding: 14px; margin-bottom: 16px; }
+  .cartao input[type=text] { width: 100%; background: #eef5f0; border: none; border-radius: 16px; padding: 16px; font-size: 18px; color: #0f2418; outline: none; }
+  .btn-salvar { margin-top: 12px; background: #d4eadb; color: #0f2418; border: none; border-radius: 20px; padding: 10px 16px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  #salvas { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+  #salvas button { background: #eef5f0; border: none; border-radius: 16px; padding: 8px 12px; font-size: 14px; cursor: pointer; }
+
+  .titulo { font-size: 15px; font-weight: 600; color: #6b8576; margin: 0 6px 8px; }
+
+  .direcao { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; background: #fff; border-radius: 26px; padding: 10px; margin-bottom: 16px; }
+  .direcao button { background: #eef5f0; border: none; border-radius: 18px; height: 70px; font-size: 28px; font-weight: 900; color: #0f2418; cursor: pointer; }
+  .direcao button.ativo { background: #34c759; color: #fff; }
+
+  .linha { display: flex; align-items: center; justify-content: space-between; padding: 12px 4px; border-bottom: 1px solid #e3eee6; }
+  .linha:last-child { border-bottom: none; }
+  .linha .nome { font-size: 20px; font-weight: 800; min-width: 52px; }
+  .linha .ctrl { display: flex; align-items: center; justify-content: space-between; flex: 1; margin-left: 12px; }
+  .linha .ctrl .num { font-size: 22px; font-weight: 800; }
+  .mm { width: 46px; height: 46px; border-radius: 50%; border: none; background: #eef5f0; font-size: 26px; font-weight: 800; cursor: pointer; color: #0f2418; }
+  .linha .rotulo { font-size: 18px; font-weight: 600; }
+
+  .chave { position: relative; width: 62px; height: 36px; border-radius: 18px; background: #b7c4bc; border: 2px solid #9aa9a0; cursor: pointer; transition: background .2s; flex-shrink: 0; }
+  .chave::after { content: ''; position: absolute; top: 2px; left: 2px; width: 28px; height: 28px; border-radius: 50%; background: #fff; transition: left .2s; }
+  .chave.on { background: #34c759; border-color: #2aa84a; }
+  .chave.on::after { left: 28px; }
+
+  .pilulas { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; margin-bottom: 8px; }
+  .pilulas button { flex-shrink: 0; background: #fff; border: none; border-radius: 24px; padding: 14px 22px; font-size: 18px; cursor: pointer; color: #0f2418; }
+  .pilulas button.ativo { background: #34c759; color: #fff; font-weight: 800; }
+
+  .bolinhas { display: flex; flex-wrap: wrap; gap: 14px; }
+  .bolinha { width: 56px; height: 56px; border-radius: 50%; border: 2px solid #dfe8e2; cursor: pointer; }
+  .bolinha.ativa { border: 5px solid #34c759; }
+  .livre { display: block; margin-top: 16px; color: #34c759; font-weight: 800; font-size: 17px; background: none; border: none; cursor: pointer; padding: 0; }
+  .livre input { position: absolute; opacity: 0; width: 0; height: 0; }
+
+  /* Botão iniciar */
+  #iniciar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 22px; width: min(520px, calc(100% - 36px)); background: #34c759; color: #fff; border: none; border-radius: 40px; padding: 24px; font-size: 24px; font-weight: 900; cursor: pointer; box-shadow: 0 10px 24px rgba(52,199,89,0.35); z-index: 20; }
+
+  /* Configurações */
+  #config { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: none; align-items: flex-end; justify-content: center; z-index: 60; }
+  #config.aberta { display: flex; }
+  #config .folha { background: #fff; width: 100%; max-width: 560px; border-radius: 28px 28px 0 0; padding: 22px; max-height: 80vh; overflow: auto; }
+  #config h2 { font-size: 26px; }
+  #config p { color: #777; margin: 4px 0 16px; font-size: 14px; }
+  #config .acao { display: block; width: 100%; text-align: left; background: #f1f1f4; border: none; border-radius: 14px; padding: 16px; font-size: 18px; margin-bottom: 10px; cursor: pointer; }
+
+  /* Tela cheia */
+  #cheia { position: fixed; inset: 0; z-index: 100; display: none; background: #000; }
+  #cheia.aberta { display: block; }
+  #cheia .faixa { inset: 0; }
+  #fechar { position: absolute; top: 14px; right: 14px; z-index: 110; width: 46px; height: 46px; border-radius: 50%; border: none; background: rgba(60,60,60,0.7); color: #fff; font-size: 20px; opacity: 0.35; cursor: pointer; }
 </style>
 </head>
 <body>
-<div id="dica">Toque na tela para abrir ou fechar os controles</div>
-<div id="painel"><div id="letreiro">IVEO MSG</div></div>
 
-<div id="controles">
-  <label>Mensagem<input type="text" id="texto" value="IVEO MSG"></label>
-  <label>Cor<input type="color" id="cor" value="#00ff00"></label>
-  <label>Velocidade<input type="range" id="vel" min="1" max="20" value="6"></label>
-  <label>Tamanho<input type="range" id="tam" min="15" max="70" value="40"></label>
-  <label>Fonte
-    <select id="fonte">
-      <option value="Arial, sans-serif">Arial</option>
-      <option value="'Courier New', monospace">Courier</option>
-      <option value="Impact, sans-serif">Impact</option>
-      <option value="Georgia, serif">Georgia</option>
-      <option value="'Trebuchet MS', sans-serif">Trebuchet</option>
-    </select>
-  </label>
-  <button id="dir">Direção: ← Esquerda</button>
-  <button id="esp">Espelho: Desligado</button>
-  <button id="tela">Tela cheia</button>
+<header>
+  <div class="avatar">📣</div>
+  <h1>IVEO LED</h1>
+  <button id="engrenagem">⚙</button>
+</header>
+
+<div id="previa"><div class="faixa"><div class="texto-led" id="txtPrevia"></div></div></div>
+
+<div class="cartao">
+  <input type="text" id="mensagem" value="LETREIRO LED" maxlength="150">
+  <button class="btn-salvar" id="salvarMsg">★ Salvar</button>
+  <div id="salvas"></div>
+</div>
+
+<div class="titulo">Direção</div>
+<div class="direcao">
+  <button id="dEsq" class="ativo">←</button>
+  <button id="dDir">→</button>
+  <button id="dVai">↔</button>
+  <button id="dEsp">A∀</button>
+</div>
+
+<div class="titulo">Ajustes</div>
+<div class="cartao">
+  <div class="linha">
+    <div class="nome">Aa</div>
+    <div class="ctrl"><button class="mm" id="tamMenos">−</button><div class="num" id="tamNum">180</div><button class="mm" id="tamMais">+</button></div>
+  </div>
+  <div class="linha">
+    <div class="nome">⏩</div>
+    <div class="ctrl"><button class="mm" id="velMenos">−</button><div class="num" id="velNum">60</div><button class="mm" id="velMais">+</button></div>
+  </div>
+  <div class="linha"><div class="rotulo">Piscar</div><div class="chave" id="chPiscar"></div></div>
+  <div class="linha"><div class="rotulo">Brilho LED</div><div class="chave on" id="chBrilho"></div></div>
+</div>
+
+<div class="titulo">Fonte</div>
+<div class="pilulas" id="pilulas"></div>
+
+<div class="titulo">Cor do texto</div>
+<div class="cartao">
+  <div class="bolinhas" id="coresTexto"></div>
+  <label class="livre">Seletor de cor livre<input type="color" id="livreTexto" value="#00e5ff"></label>
+</div>
+
+<div class="titulo">Cor de fundo</div>
+<div class="cartao">
+  <div class="bolinhas" id="coresFundo"></div>
+  <label class="livre">Seletor de cor livre<input type="color" id="livreFundo" value="#000000"></label>
+</div>
+
+<button id="iniciar">▶ Iniciar</button>
+
+<div id="config">
+  <div class="folha">
+    <h2>IVEO LED</h2>
+    <p>Versão 1.0.0</p>
+    <button class="acao" id="cfgRestaurar">↺ Restaurar padrões</button>
+    <button class="acao" id="cfgLimpar">🗑 Apagar mensagens salvas</button>
+    <button class="acao" id="cfgFechar">Fechar</button>
+  </div>
+</div>
+
+<div id="cheia">
+  <button id="fechar">✕</button>
+  <div class="faixa" id="faixaCheia"><div class="texto-led" id="txtCheia"></div></div>
 </div>
 
 <script>
 (function () {
-  var letreiro = document.getElementById('letreiro');
-  var painel = document.getElementById('painel');
-  var controles = document.getElementById('controles');
-  var texto = document.getElementById('texto');
-  var cor = document.getElementById('cor');
-  var vel = document.getElementById('vel');
-  var tam = document.getElementById('tam');
-  var fonte = document.getElementById('fonte');
-  var btnDir = document.getElementById('dir');
-  var btnEsp = document.getElementById('esp');
-  var btnTela = document.getElementById('tela');
+  var $ = function (id) { return document.getElementById(id); };
 
-  var x = 0;
-  var direcao = -1; // -1 = para a esquerda, 1 = para a direita
-  var espelho = false;
-  var ultimo = null;
+  var CORES_TEXTO = ['#ffffff', '#ff3b30', '#ff9500', '#ffd60a', '#00ff85', '#00e5ff', '#0a84ff', '#ff2d55'];
+  var CORES_FUNDO = ['#000000', '#330000', '#002200', '#000033', '#1a0033', '#161628', '#3a3a3c', '#ffffff'];
+  var FONTES = [
+    ['Sistema', '-apple-system, \'Segoe UI\', Roboto, Arial, sans-serif', 400],
+    ['Sistema Negrito', '-apple-system, \'Segoe UI\', Roboto, Arial, sans-serif', 700],
+    ['Sistema Preto', '-apple-system, \'Segoe UI\', Roboto, Arial, sans-serif', 900],
+    ['Impact', 'Impact, Haettenschweiler, sans-serif', 400],
+    ['Courier', '\'Courier New\', monospace', 700],
+    ['Georgia', 'Georgia, serif', 700]
+  ];
+
+  var PADRAO = { msg: 'LETREIRO LED', dir: -1, vaivem: false, espelho: false, tam: 180, vel: 60, piscar: false, brilho: true, fonte: 2, cor: '#00e5ff', fundo: '#000000', salvas: [] };
+  var estado = JSON.parse(JSON.stringify(PADRAO));
+
+  function salvar() { try { localStorage.setItem('iveo_led_v3', JSON.stringify(estado)); } catch (e) {} }
+  function carregar() {
+    try { var d = JSON.parse(localStorage.getItem('iveo_led_v3') || 'null'); if (d) estado = Object.assign(estado, d); } catch (e) {}
+  }
+
+  var previa = $('previa'), cheia = $('cheia');
+  var itens = [
+    { el: $('txtPrevia'), cont: previa, escala: 0.36, x: 0, sentido: 1 },
+    { el: $('txtCheia'), cont: cheia, escala: 1, x: 0, sentido: 1 }
+  ];
 
   function aplicar() {
-    letreiro.textContent = texto.value || ' ';
-    letreiro.style.color = cor.value;
-    letreiro.style.textShadow = '0 0 12px ' + cor.value + ', 0 0 28px ' + cor.value;
-    letreiro.style.fontSize = tam.value + 'vh';
-    letreiro.style.fontFamily = fonte.value;
-    try {
-      localStorage.setItem('iveo_msg', JSON.stringify({
-        t: texto.value, c: cor.value, v: vel.value, s: tam.value, f: fonte.value
-      }));
-    } catch (e) {}
+    previa.style.background = estado.fundo;
+    cheia.style.background = estado.fundo;
+    var f = FONTES[estado.fonte];
+    itens.forEach(function (it) {
+      it.el.textContent = estado.msg || ' ';
+      it.el.style.color = estado.cor;
+      it.el.style.fontFamily = f[1];
+      it.el.style.fontWeight = f[2];
+      var base = it === itens[1] ? Math.min(estado.tam * 1.6, cheia.clientHeight * 0.9) : estado.tam * it.escala * 0.5;
+      it.el.style.fontSize = base + 'px';
+      it.el.style.textShadow = estado.brilho ? ('0 0 10px ' + estado.cor + ', 0 0 26px ' + estado.cor) : 'none';
+      it.el.style.animation = estado.piscar ? 'piscar 0.8s steps(1) infinite' : 'none';
+    });
+    $('dEsq').classList.toggle('ativo', estado.dir === -1 && !estado.vaivem);
+    $('dDir').classList.toggle('ativo', estado.dir === 1 && !estado.vaivem);
+    $('dVai').classList.toggle('ativo', estado.vaivem);
+    $('dEsp').classList.toggle('ativo', estado.espelho);
+    $('tamNum').textContent = estado.tam;
+    $('velNum').textContent = estado.vel;
+    $('chPiscar').classList.toggle('on', estado.piscar);
+    $('chBrilho').classList.toggle('on', estado.brilho);
+    $('mensagem').value = estado.msg;
+    document.querySelectorAll('#pilulas button').forEach(function (b) { b.classList.toggle('ativo', +b.dataset.i === estado.fonte); });
+    document.querySelectorAll('#coresTexto .bolinha').forEach(function (b) { b.classList.toggle('ativa', b.dataset.c === estado.cor); });
+    document.querySelectorAll('#coresFundo .bolinha').forEach(function (b) { b.classList.toggle('ativa', b.dataset.c === estado.fundo); });
+    desenharSalvas();
+    salvar();
   }
 
-  function carregar() {
-    try {
-      var d = JSON.parse(localStorage.getItem('iveo_msg') || 'null');
-      if (d) {
-        texto.value = d.t; cor.value = d.c; vel.value = d.v; tam.value = d.s; fonte.value = d.f;
-      }
-    } catch (e) {}
+  function reiniciar(it) {
+    var w = it.el.offsetWidth, cw = it.cont.clientWidth;
+    if (estado.vaivem) { it.x = 0; it.sentido = 1; return; }
+    it.x = estado.dir === -1 ? cw : -w;
   }
+  function reiniciarTodos() { itens.forEach(reiniciar); }
 
-  function reiniciarPosicao() {
-    var w = letreiro.offsetWidth;
-    x = direcao === -1 ? painel.offsetWidth : -w;
-  }
-
+  var ultimo = null;
   function passo(t) {
     if (ultimo === null) ultimo = t;
-    var dt = (t - ultimo) / 1000;
-    ultimo = t;
-    var w = letreiro.offsetWidth;
-    x += direcao * vel.value * 60 * dt;
-    if (direcao === -1 && x < -w) x = painel.offsetWidth;
-    if (direcao === 1 && x > painel.offsetWidth) x = -w;
-    var transf = 'translateX(' + x + 'px)';
-    if (espelho) transf = 'scaleX(-1) translateX(' + (-x - w) + 'px)';
-    letreiro.style.transform = transf;
+    var dt = Math.min((t - ultimo) / 1000, 0.1); ultimo = t;
+    itens.forEach(function (it) {
+      var w = it.el.offsetWidth, cw = it.cont.clientWidth;
+      var v = estado.vel * 3 * (it === itens[1] ? 1 : 0.6);
+      if (estado.vaivem) {
+        var limite = Math.max(cw - w, 0);
+        it.x += it.sentido * v * dt;
+        if (w <= cw) { if (it.x > limite) { it.x = limite; it.sentido = -1; } if (it.x < 0) { it.x = 0; it.sentido = 1; } }
+        else { if (it.x > 0) { it.x = 0; it.sentido = -1; } if (it.x < cw - w) { it.x = cw - w; it.sentido = 1; } }
+      } else {
+        it.x += estado.dir * v * dt;
+        if (estado.dir === -1 && it.x < -w) it.x = cw;
+        if (estado.dir === 1 && it.x > cw) it.x = -w;
+      }
+      var tr = 'translateX(' + it.x + 'px)';
+      if (estado.espelho) tr = 'scaleX(-1) translateX(' + (-it.x - w) + 'px)';
+      it.el.style.transform = tr;
+    });
     requestAnimationFrame(passo);
   }
 
-  [texto, cor, tam, fonte].forEach(function (el) {
-    el.addEventListener('input', function () { aplicar(); });
-  });
-  vel.addEventListener('input', aplicar);
+  // Estilo da animação de piscar
+  var st = document.createElement('style');
+  st.textContent = '@keyframes piscar { 0%,49% { opacity: 1; } 50%,100% { opacity: 0; } }';
+  document.head.appendChild(st);
 
-  btnDir.addEventListener('click', function () {
-    direcao = -direcao;
-    btnDir.textContent = direcao === -1 ? 'Direção: ← Esquerda' : 'Direção: → Direita';
-    reiniciarPosicao();
+  // Fontes
+  FONTES.forEach(function (f, i) {
+    var b = document.createElement('button'); b.textContent = f[0]; b.dataset.i = i; b.style.fontFamily = f[1]; b.style.fontWeight = f[2] > 400 ? 700 : 400;
+    b.addEventListener('click', function () { estado.fonte = i; aplicar(); reiniciarTodos(); });
+    $('pilulas').appendChild(b);
   });
-
-  btnEsp.addEventListener('click', function () {
-    espelho = !espelho;
-    btnEsp.textContent = 'Espelho: ' + (espelho ? 'Ligado' : 'Desligado');
+  // Cores
+  CORES_TEXTO.forEach(function (c) {
+    var b = document.createElement('div'); b.className = 'bolinha'; b.style.background = c; b.dataset.c = c;
+    b.addEventListener('click', function () { estado.cor = c; aplicar(); });
+    $('coresTexto').appendChild(b);
   });
-
-  btnTela.addEventListener('click', function () {
-    if (!document.fullscreenElement) {
-      (document.documentElement.requestFullscreen || function(){}).call(document.documentElement);
-    } else {
-      document.exitFullscreen();
-    }
+  CORES_FUNDO.forEach(function (c) {
+    var b = document.createElement('div'); b.className = 'bolinha'; b.style.background = c; b.dataset.c = c;
+    b.addEventListener('click', function () { estado.fundo = c; aplicar(); });
+    $('coresFundo').appendChild(b);
   });
+  $('livreTexto').addEventListener('input', function (e) { estado.cor = e.target.value; aplicar(); });
+  $('livreFundo').addEventListener('input', function (e) { estado.fundo = e.target.value; aplicar(); });
 
-  // Toque na tela abre/fecha os controles
-  painel.addEventListener('click', function () {
-    controles.style.display = controles.style.display === 'flex' ? 'none' : 'flex';
+  // Mensagem
+  $('mensagem').addEventListener('input', function (e) { estado.msg = e.target.value; aplicar(); });
+  $('mensagem').addEventListener('change', reiniciarTodos);
+  $('salvarMsg').addEventListener('click', function () {
+    var m = (estado.msg || '').trim();
+    if (m && estado.salvas.indexOf(m) === -1) { estado.salvas.unshift(m); estado.salvas = estado.salvas.slice(0, 12); aplicar(); }
   });
+  function desenharSalvas() {
+    var box = $('salvas'); box.innerHTML = '';
+    estado.salvas.forEach(function (m) {
+      var b = document.createElement('button'); b.textContent = m;
+      b.addEventListener('click', function () { estado.msg = m; aplicar(); reiniciarTodos(); });
+      box.appendChild(b);
+    });
+  }
 
-  // Gestos: deslizar para os lados muda a direção
+  // Direção
+  $('dEsq').addEventListener('click', function () { estado.dir = -1; estado.vaivem = false; aplicar(); reiniciarTodos(); });
+  $('dDir').addEventListener('click', function () { estado.dir = 1; estado.vaivem = false; aplicar(); reiniciarTodos(); });
+  $('dVai').addEventListener('click', function () { estado.vaivem = !estado.vaivem; aplicar(); reiniciarTodos(); });
+  $('dEsp').addEventListener('click', function () { estado.espelho = !estado.espelho; aplicar(); });
+
+  // Ajustes
+  $('tamMenos').addEventListener('click', function () { estado.tam = Math.max(40, estado.tam - 10); aplicar(); reiniciarTodos(); });
+  $('tamMais').addEventListener('click', function () { estado.tam = Math.min(400, estado.tam + 10); aplicar(); reiniciarTodos(); });
+  $('velMenos').addEventListener('click', function () { estado.vel = Math.max(10, estado.vel - 10); aplicar(); });
+  $('velMais').addEventListener('click', function () { estado.vel = Math.min(300, estado.vel + 10); aplicar(); });
+  $('chPiscar').addEventListener('click', function () { estado.piscar = !estado.piscar; aplicar(); });
+  $('chBrilho').addEventListener('click', function () { estado.brilho = !estado.brilho; aplicar(); });
+
+  // Configurações
+  $('engrenagem').addEventListener('click', function () { $('config').classList.add('aberta'); });
+  $('cfgFechar').addEventListener('click', function () { $('config').classList.remove('aberta'); });
+  $('config').addEventListener('click', function (e) { if (e.target === $('config')) $('config').classList.remove('aberta'); });
+  $('cfgRestaurar').addEventListener('click', function () { var s = estado.salvas; estado = JSON.parse(JSON.stringify(PADRAO)); estado.salvas = s; aplicar(); reiniciarTodos(); $('config').classList.remove('aberta'); });
+  $('cfgLimpar').addEventListener('click', function () { estado.salvas = []; aplicar(); });
+
+  // Tela cheia
+  function abrirCheia() {
+    cheia.classList.add('aberta');
+    var el = document.documentElement;
+    if (el.requestFullscreen) { el.requestFullscreen().catch(function () {}); }
+    setTimeout(function () { aplicar(); reiniciar(itens[1]); }, 80);
+  }
+  function fecharCheia() {
+    cheia.classList.remove('aberta');
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+  }
+  $('iniciar').addEventListener('click', abrirCheia);
+  $('fechar').addEventListener('click', fecharCheia);
+  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement) cheia.classList.remove('aberta'); });
+
+  // Gestos na tela cheia: deslizar muda a direção
   var inicioX = null;
-  painel.addEventListener('touchstart', function (e) { inicioX = e.touches[0].clientX; }, { passive: true });
-  painel.addEventListener('touchend', function (e) {
+  cheia.addEventListener('touchstart', function (e) { inicioX = e.touches[0].clientX; }, { passive: true });
+  cheia.addEventListener('touchend', function (e) {
     if (inicioX === null) return;
     var fim = e.changedTouches[0].clientX;
-    if (Math.abs(fim - inicioX) > 80) {
-      direcao = fim < inicioX ? -1 : 1;
-      btnDir.textContent = direcao === -1 ? 'Direção: ← Esquerda' : 'Direção: → Direita';
-      reiniciarPosicao();
-    }
+    if (Math.abs(fim - inicioX) > 80) { estado.dir = fim < inicioX ? -1 : 1; estado.vaivem = false; aplicar(); reiniciarTodos(); }
     inicioX = null;
   }, { passive: true });
 
+  window.addEventListener('resize', function () { aplicar(); reiniciarTodos(); });
+
   carregar();
   aplicar();
-  reiniciarPosicao();
+  reiniciarTodos();
   requestAnimationFrame(passo);
 })();
 </script>
