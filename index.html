@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>IVEO MSG - Letreiro LED</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #000; color: #fff; font-family: Arial, sans-serif; overflow: hidden; }
+  #painel { position: absolute; inset: 0; display: flex; align-items: center; overflow: hidden; }
+  #letreiro { position: absolute; white-space: nowrap; font-weight: bold; font-size: 40vh; line-height: 1; will-change: transform; }
+  #espelho { width: 100%; height: 100%; display: flex; align-items: center; }
+  #controles { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(20,20,20,0.95); padding: 10px; display: none; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; z-index: 10; }
+  #controles label { font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  #controles input[type=text] { width: 220px; padding: 8px; font-size: 16px; }
+  #controles button, #controles select { padding: 8px 12px; font-size: 15px; }
+  #dica { position: absolute; top: 8px; left: 0; right: 0; text-align: center; font-size: 12px; color: #888; z-index: 5; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="dica">Toque na tela para abrir ou fechar os controles</div>
+<div id="painel"><div id="letreiro">IVEO MSG</div></div>
+
+<div id="controles">
+  <label>Mensagem<input type="text" id="texto" value="IVEO MSG"></label>
+  <label>Cor<input type="color" id="cor" value="#00ff00"></label>
+  <label>Velocidade<input type="range" id="vel" min="1" max="20" value="6"></label>
+  <label>Tamanho<input type="range" id="tam" min="15" max="70" value="40"></label>
+  <label>Fonte
+    <select id="fonte">
+      <option value="Arial, sans-serif">Arial</option>
+      <option value="'Courier New', monospace">Courier</option>
+      <option value="Impact, sans-serif">Impact</option>
+      <option value="Georgia, serif">Georgia</option>
+      <option value="'Trebuchet MS', sans-serif">Trebuchet</option>
+    </select>
+  </label>
+  <button id="dir">Direção: ← Esquerda</button>
+  <button id="esp">Espelho: Desligado</button>
+  <button id="tela">Tela cheia</button>
+</div>
+
+<script>
+(function () {
+  var letreiro = document.getElementById('letreiro');
+  var painel = document.getElementById('painel');
+  var controles = document.getElementById('controles');
+  var texto = document.getElementById('texto');
+  var cor = document.getElementById('cor');
+  var vel = document.getElementById('vel');
+  var tam = document.getElementById('tam');
+  var fonte = document.getElementById('fonte');
+  var btnDir = document.getElementById('dir');
+  var btnEsp = document.getElementById('esp');
+  var btnTela = document.getElementById('tela');
+
+  var x = 0;
+  var direcao = -1; // -1 = para a esquerda, 1 = para a direita
+  var espelho = false;
+  var ultimo = null;
+
+  function aplicar() {
+    letreiro.textContent = texto.value || ' ';
+    letreiro.style.color = cor.value;
+    letreiro.style.textShadow = '0 0 12px ' + cor.value + ', 0 0 28px ' + cor.value;
+    letreiro.style.fontSize = tam.value + 'vh';
+    letreiro.style.fontFamily = fonte.value;
+    try {
+      localStorage.setItem('iveo_msg', JSON.stringify({
+        t: texto.value, c: cor.value, v: vel.value, s: tam.value, f: fonte.value
+      }));
+    } catch (e) {}
+  }
+
+  function carregar() {
+    try {
+      var d = JSON.parse(localStorage.getItem('iveo_msg') || 'null');
+      if (d) {
+        texto.value = d.t; cor.value = d.c; vel.value = d.v; tam.value = d.s; fonte.value = d.f;
+      }
+    } catch (e) {}
+  }
+
+  function reiniciarPosicao() {
+    var w = letreiro.offsetWidth;
+    x = direcao === -1 ? painel.offsetWidth : -w;
+  }
+
+  function passo(t) {
+    if (ultimo === null) ultimo = t;
+    var dt = (t - ultimo) / 1000;
+    ultimo = t;
+    var w = letreiro.offsetWidth;
+    x += direcao * vel.value * 60 * dt;
+    if (direcao === -1 && x < -w) x = painel.offsetWidth;
+    if (direcao === 1 && x > painel.offsetWidth) x = -w;
+    var transf = 'translateX(' + x + 'px)';
+    if (espelho) transf = 'scaleX(-1) translateX(' + (-x - w) + 'px)';
+    letreiro.style.transform = transf;
+    requestAnimationFrame(passo);
+  }
+
+  [texto, cor, tam, fonte].forEach(function (el) {
+    el.addEventListener('input', function () { aplicar(); });
+  });
+  vel.addEventListener('input', aplicar);
+
+  btnDir.addEventListener('click', function () {
+    direcao = -direcao;
+    btnDir.textContent = direcao === -1 ? 'Direção: ← Esquerda' : 'Direção: → Direita';
+    reiniciarPosicao();
+  });
+
+  btnEsp.addEventListener('click', function () {
+    espelho = !espelho;
+    btnEsp.textContent = 'Espelho: ' + (espelho ? 'Ligado' : 'Desligado');
+  });
+
+  btnTela.addEventListener('click', function () {
+    if (!document.fullscreenElement) {
+      (document.documentElement.requestFullscreen || function(){}).call(document.documentElement);
+    } else {
+      document.exitFullscreen();
+    }
+  });
+
+  // Toque na tela abre/fecha os controles
+  painel.addEventListener('click', function () {
+    controles.style.display = controles.style.display === 'flex' ? 'none' : 'flex';
+  });
+
+  // Gestos: deslizar para os lados muda a direção
+  var inicioX = null;
+  painel.addEventListener('touchstart', function (e) { inicioX = e.touches[0].clientX; }, { passive: true });
+  painel.addEventListener('touchend', function (e) {
+    if (inicioX === null) return;
+    var fim = e.changedTouches[0].clientX;
+    if (Math.abs(fim - inicioX) > 80) {
+      direcao = fim < inicioX ? -1 : 1;
+      btnDir.textContent = direcao === -1 ? 'Direção: ← Esquerda' : 'Direção: → Direita';
+      reiniciarPosicao();
+    }
+    inicioX = null;
+  }, { passive: true });
+
+  carregar();
+  aplicar();
+  reiniciarPosicao();
+  requestAnimationFrame(passo);
+})();
+</script>
+</body>
+</html>
